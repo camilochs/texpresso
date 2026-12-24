@@ -719,6 +719,15 @@ static void drop_path(fz_context *ctx, dvi_context *dc)
   }
 }
 
+// fz_stroke_state ends in a flexible array: one declared on the stack has no
+// room for a dash pattern, and copying one there overflows it. This leaves
+// room for as many entries as the graphics state keeps.
+typedef union
+{
+  fz_stroke_state state;
+  char room[sizeof(fz_stroke_state) + sizeof(((dvi_state *)0)->gs.dash)];
+} stroke_state_with_dashes;
+
 static void get_stroke_state(fz_context *ctx, dvi_state *st, fz_stroke_state *stst)
 {
   *stst = fz_default_stroke_state;
@@ -880,13 +889,13 @@ pdf_code(fz_context *ctx, dvi_context *dc, dvi_state *st, cursor_t cur, cursor_t
           if (dc->dev)
           {
             fz_matrix ctm = dvi_get_ctm(dc, st);
-            fz_stroke_state stst;
-            get_stroke_state(ctx, st, &stst);
+            stroke_state_with_dashes stst;
+            get_stroke_state(ctx, st, &stst.state);
             fz_path *path = get_path(ctx, dc);
             fz_closepath(ctx, path);
             fz_fill_path(ctx, dc->dev, path, 0, ctm, device_cs(ctx),
                          st->gs.colors.fill, 1.0, color_params);
-            fz_stroke_path(ctx, dc->dev, path, &stst, ctm, device_cs(ctx),
+            fz_stroke_path(ctx, dc->dev, path, &stst.state, ctm, device_cs(ctx),
                            st->gs.colors.line, 1.0, color_params);
           }
           drop_path(ctx, dc);
@@ -896,13 +905,13 @@ pdf_code(fz_context *ctx, dvi_context *dc, dvi_state *st, cursor_t cur, cursor_t
           if (dc->dev)
           {
             fz_matrix ctm = dvi_get_ctm(dc, st);
-            fz_stroke_state stst;
-            get_stroke_state(ctx, st, &stst);
+            stroke_state_with_dashes stst;
+            get_stroke_state(ctx, st, &stst.state);
             fz_path *path = get_path(ctx, dc);
             fz_closepath(ctx, path);
             fz_fill_path(ctx, dc->dev, path, 1, ctm, device_cs(ctx),
                          st->gs.colors.fill, 1.0, color_params);
-            fz_stroke_path(ctx, dc->dev, path, &stst, ctm, device_cs(ctx),
+            fz_stroke_path(ctx, dc->dev, path, &stst.state, ctm, device_cs(ctx),
                            st->gs.colors.line, 1.0, color_params);
           }
           drop_path(ctx, dc);
@@ -912,12 +921,12 @@ pdf_code(fz_context *ctx, dvi_context *dc, dvi_state *st, cursor_t cur, cursor_t
           if (dc->dev)
           {
             fz_matrix ctm = dvi_get_ctm(dc, st);
-            fz_stroke_state stst;
-            get_stroke_state(ctx, st, &stst);
+            stroke_state_with_dashes stst;
+            get_stroke_state(ctx, st, &stst.state);
             fz_path *path = get_path(ctx, dc);
             fz_fill_path(ctx, dc->dev, path, 0, ctm, device_cs(ctx),
                          st->gs.colors.fill, 1.0, color_params);
-            fz_stroke_path(ctx, dc->dev, path, &stst, ctm, device_cs(ctx),
+            fz_stroke_path(ctx, dc->dev, path, &stst.state, ctm, device_cs(ctx),
                            st->gs.colors.line, 1.0, color_params);
           }
           drop_path(ctx, dc);
@@ -927,12 +936,12 @@ pdf_code(fz_context *ctx, dvi_context *dc, dvi_state *st, cursor_t cur, cursor_t
           if (dc->dev)
           {
             fz_matrix ctm = dvi_get_ctm(dc, st);
-            fz_stroke_state stst;
-            get_stroke_state(ctx, st, &stst);
+            stroke_state_with_dashes stst;
+            get_stroke_state(ctx, st, &stst.state);
             fz_path *path = get_path(ctx, dc);
             fz_fill_path(ctx, dc->dev, path, 1, ctm, device_cs(ctx),
                          st->gs.colors.fill, 1.0, color_params);
-            fz_stroke_path(ctx, dc->dev, path, &stst, ctm, device_cs(ctx),
+            fz_stroke_path(ctx, dc->dev, path, &stst.state, ctm, device_cs(ctx),
                            st->gs.colors.fill, 1.0, color_params);
           }
           drop_path(ctx, dc);
@@ -965,10 +974,10 @@ pdf_code(fz_context *ctx, dvi_context *dc, dvi_state *st, cursor_t cur, cursor_t
           if (dc->dev)
           {
             fz_matrix ctm = dvi_get_ctm(dc, st);
-            fz_stroke_state stst;
-            get_stroke_state(ctx, st, &stst);
+            stroke_state_with_dashes stst;
+            get_stroke_state(ctx, st, &stst.state);
             fz_path *path = get_path(ctx, dc);
-            fz_stroke_path(ctx, dc->dev, path, &stst, ctm, device_cs(ctx),
+            fz_stroke_path(ctx, dc->dev, path, &stst.state, ctm, device_cs(ctx),
                            st->gs.colors.line, 1.0, color_params);
           }
           drop_path(ctx, dc);
@@ -978,11 +987,11 @@ pdf_code(fz_context *ctx, dvi_context *dc, dvi_state *st, cursor_t cur, cursor_t
           if (dc->dev)
           {
             fz_matrix ctm = dvi_get_ctm(dc, st);
-            fz_stroke_state stst;
-            get_stroke_state(ctx, st, &stst);
+            stroke_state_with_dashes stst;
+            get_stroke_state(ctx, st, &stst.state);
             fz_path *path = get_path(ctx, dc);
             fz_closepath(ctx, path);
-            fz_stroke_path(ctx, dc->dev, path, &stst, ctm, device_cs(ctx),
+            fz_stroke_path(ctx, dc->dev, path, &stst.state, ctm, device_cs(ctx),
                            st->gs.colors.line, 1.0, color_params);
           }
           drop_path(ctx, dc);
